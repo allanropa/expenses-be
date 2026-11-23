@@ -12,7 +12,7 @@ from app.db.session import get_db
 from app.models.ledger import FinancialOperation, FinancialTransaction, Transfer
 from app.models.cards import CardCharge, CreditPurchase
 from app.services.ledger import create_transaction, reverse_transaction, get_owned_category
-from app.domain.enums import TransactionStatus
+from app.domain.enums import CategoryKind, TransactionStatus
 from app.api.pagination import Pagination
 
 router = APIRouter(prefix="/api/transactions", tags=["transactions"])
@@ -260,8 +260,26 @@ def update_transaction(
         return response_for(original)
     if original.account_id is None or original.category_id is None:
         raise HTTPException(status_code=422, detail="La transacción no tiene referencias completas")
-    if payload.model_fields_set <= {"description"}:
-        original.description = payload.description
+    non_financial_fields = {"category_id", "category_ids", "description", "notes", "is_recurring"}
+    if payload.model_fields_set <= non_financial_fields:
+        if "category_ids" in payload.model_fields_set or "category_id" in payload.model_fields_set:
+            category_ids = payload.category_ids if payload.category_ids is not None else (
+                [payload.category_id] if payload.category_id is not None else []
+            )
+            category_ids = list(dict.fromkeys(category_ids))
+            if not category_ids:
+                raise HTTPException(status_code=422, detail="Selecciona al menos una categoría")
+            categories = [get_owned_category(db, context.user.id, category_id) for category_id in category_ids]
+            if any(category.kind not in (CategoryKind.BOTH, original.transaction_type) for category in categories):
+                raise HTTPException(status_code=422, detail="Una categoría no corresponde al tipo de transacción")
+            original.category_id = category_ids[0]
+            original.category_ids = category_ids
+        if "description" in payload.model_fields_set:
+            original.description = payload.description
+        if "notes" in payload.model_fields_set:
+            original.notes = payload.notes
+        if "is_recurring" in payload.model_fields_set:
+            original.is_recurring = payload.is_recurring
         db.commit()
         db.refresh(original)
         return response_for(original)

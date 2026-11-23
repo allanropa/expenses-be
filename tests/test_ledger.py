@@ -109,7 +109,7 @@ def test_expense_cannot_exceed_account_balance(client):
     assert client.get("/api/accounts").json()[0]["current_balance"] == "100"
 
 
-def test_transaction_description_can_be_updated_without_available_balance(client):
+def test_non_financial_transaction_fields_can_be_updated_without_available_balance(client):
     csrf = register(client)
     checking = account(client, csrf, opening_balance="100")
     category = next(item for item in client.get("/api/categories").json() if item["name"] == "Alimentación")
@@ -132,12 +132,18 @@ def test_transaction_description_can_be_updated_without_available_balance(client
     updated = client.patch(
         f"/api/transactions/{expense.json()['id']}",
         headers={"X-CSRF-Token": csrf},
-        json={"description": "Descripción actualizada"},
+        json={
+            "category_id": category["id"],
+            "category_ids": [category["id"]],
+            "description": "Descripción actualizada",
+            "is_recurring": True,
+        },
     )
 
     assert updated.status_code == 200, updated.text
     assert updated.json()["id"] == expense.json()["id"]
     assert updated.json()["description"] == "Descripción actualizada"
+    assert updated.json()["is_recurring"] is True
     assert client.get("/api/accounts").json()[0]["current_balance"] == "0"
 
 
