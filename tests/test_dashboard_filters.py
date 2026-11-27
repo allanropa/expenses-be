@@ -23,3 +23,24 @@ def test_spending_filters_only_change_chart_and_include_archived_sources(client)
     assert credit["spending_by_category"] == by_card["spending_by_category"]
     assert debit["consumption_by_currency"] == credit["consumption_by_currency"] == all_data["consumption_by_currency"]
     assert client.get(url + "&spending_card_id=99999").json()["spending_by_category"] == []
+
+
+def test_spending_chart_can_exclude_recurring_transactions(client):
+    csrf = client.post("/api/auth/register", json={"email": "recurring-chart@example.com", "password": "correct horse", "display_name": "Ana"}).json()["csrf_token"]
+    headers = {"X-CSRF-Token": csrf}
+    category = next(item for item in client.get("/api/categories").json() if item["name"] == "Alimentación")
+    account = client.post("/api/accounts", headers=headers, json={"name": "Cuenta", "account_type": "checking", "currency": "COP", "opening_balance": "1000", "opening_balance_date": "2026-01-01"}).json()
+    for amount, is_recurring in (("10", False), ("20", True)):
+        response = client.post("/api/transactions", headers=headers, json={
+            "transaction_type": "expense", "amount": amount, "currency": "COP",
+            "transaction_date": "2026-01-05", "account_id": account["id"],
+            "category_id": category["id"], "is_recurring": is_recurring,
+        })
+        assert response.status_code == 201, response.text
+
+    url = "/api/dashboard?date_from=2026-01-01&date_to=2026-01-31"
+    included = client.get(url + "&spending_include_recurring=true").json()
+    excluded = client.get(url + "&spending_include_recurring=false").json()
+
+    assert float(included["spending_by_category"][0]["amount"]) == 30
+    assert float(excluded["spending_by_category"][0]["amount"]) == 10
