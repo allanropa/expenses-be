@@ -40,7 +40,7 @@ def test_defaults_accounts_transactions_and_reversible_delete(client):
             "transaction_type": "expense",
             "amount": "12500",
             "currency": "COP",
-            "transaction_date": "2026-01-05",
+            "transaction_date": "2026-01-06",
             "account_id": checking["id"],
             "category_id": expense_category["id"],
             "description": "Almuerzo",
@@ -67,13 +67,17 @@ def test_defaults_accounts_transactions_and_reversible_delete(client):
             "transaction_type": "income",
             "amount": "50000",
             "currency": "COP",
-            "transaction_date": "2026-01-06",
+            "transaction_date": "2026-01-05",
             "account_id": checking["id"],
             "category_id": income_category["id"],
         },
     )
     assert income.status_code == 201, income.text
     assert client.get("/api/accounts").json()[0]["current_balance"] == "137500"
+    assert [item["transaction_date"] for item in client.get("/api/transactions").json()] == [
+        "2026-01-06",
+        "2026-01-05",
+    ]
 
     deleted = client.delete(
         f"/api/transactions/{expense.json()['id']}",

@@ -177,7 +177,7 @@ def list_transactions_for_user(
     entries = union_all(transaction_entries, transfer_entries).subquery()
     rows = db.execute(
         select(entries)
-        .order_by(entries.c.created_at.desc(), entries.c.id.desc())
+        .order_by(entries.c.entry_date.desc(), entries.c.created_at.desc(), entries.c.id.desc())
         .offset(pagination.offset)
         .limit(pagination.limit)
     ).mappings().all()
