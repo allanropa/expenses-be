@@ -42,7 +42,6 @@ def response_for(transaction: FinancialTransaction, created_at=None) -> Transact
         notes=transaction.notes,
         status=transaction.status,
         counts_toward_budget=transaction.counts_toward_budget,
-        is_recurring=transaction.is_recurring,
         is_payment_component=transaction.is_payment_component,
         payment_component_type=transaction.payment_component_type,
         payment_component_id=transaction.payment_component_id,
@@ -94,7 +93,6 @@ def list_transactions(
     category_id: int | None = None,
     search: str | None = None,
     counts_toward_budget: bool | None = None,
-    is_recurring: bool | None = None,
     pagination: Pagination = Depends(),
     context: AuthContext = Depends(get_auth_context),
     db: Session = Depends(get_db),
@@ -102,7 +100,7 @@ def list_transactions(
     return list_transactions_for_user(
         user_id=context.user.id, db=db, pagination=pagination, date_from=date_from, date_to=date_to,
         transaction_type=transaction_type, account_id=account_id, card_id=card_id,
-        category_id=category_id, search=search, counts_toward_budget=counts_toward_budget, is_recurring=is_recurring,
+        category_id=category_id, search=search, counts_toward_budget=counts_toward_budget,
     )
 
 
@@ -110,7 +108,7 @@ def list_transactions_for_user(
     user_id: int, db: Session, pagination: Pagination, date_from: date | None = None,
     date_to: date | None = None, transaction_type: str | None = None,
     account_id: int | None = None, card_id: int | None = None, category_id: int | None = None,
-    search: str | None = None, counts_toward_budget: bool | None = None, is_recurring: bool | None = None,
+    search: str | None = None, counts_toward_budget: bool | None = None,
 ):
     transaction_entries = select(
         literal("transaction").label("entry_type"),
@@ -175,9 +173,6 @@ def list_transactions_for_user(
     if counts_toward_budget is not None:
         transaction_entries = transaction_entries.where(FinancialTransaction.counts_toward_budget.is_(counts_toward_budget))
         transfer_entries = transfer_entries.where(literal(False))
-    if is_recurring is not None:
-        transaction_entries = transaction_entries.where(FinancialTransaction.is_recurring.is_(is_recurring))
-        transfer_entries = transfer_entries.where(literal(False))
 
     entries = union_all(transaction_entries, transfer_entries).subquery()
     rows = db.execute(
@@ -237,7 +232,7 @@ def update_transaction(
     if original is None:
         raise HTTPException(status_code=404, detail="Transacción no encontrada")
     if original.card_id is not None or original.credit_purchase_id is not None:
-        allowed = {"category_id", "category_ids", "description", "counts_toward_budget", "is_recurring"}
+        allowed = {"category_id", "category_ids", "description", "counts_toward_budget"}
         if not payload.model_fields_set <= allowed:
             raise HTTPException(status_code=422, detail="No se pueden editar los datos financieros de una transacción de tarjeta")
         if "category_ids" in payload.model_fields_set or "category_id" in payload.model_fields_set:
@@ -255,8 +250,6 @@ def update_transaction(
             db.query(CardCharge).filter(CardCharge.operation_id == original.operation_id, CardCharge.user_id == context.user.id).update({CardCharge.description: payload.description})
         if payload.counts_toward_budget is not None:
             original.counts_toward_budget = payload.counts_toward_budget
-        if payload.is_recurring is not None:
-            original.is_recurring = payload.is_recurring
         if original.credit_purchase_id is not None:
             purchase = db.query(CreditPurchase).filter(CreditPurchase.id == original.credit_purchase_id, CreditPurchase.user_id == context.user.id).one()
             purchase.category_id = original.category_id
@@ -267,7 +260,7 @@ def update_transaction(
         return response_for(original)
     if original.account_id is None or original.category_id is None:
         raise HTTPException(status_code=422, detail="La transacción no tiene referencias completas")
-    non_financial_fields = {"category_id", "category_ids", "description", "notes", "counts_toward_budget", "is_recurring"}
+    non_financial_fields = {"category_id", "category_ids", "description", "notes", "counts_toward_budget"}
     if payload.model_fields_set <= non_financial_fields:
         if "category_ids" in payload.model_fields_set or "category_id" in payload.model_fields_set:
             category_ids = payload.category_ids if payload.category_ids is not None else (
@@ -287,8 +280,6 @@ def update_transaction(
             original.notes = payload.notes
         if "counts_toward_budget" in payload.model_fields_set:
             original.counts_toward_budget = payload.counts_toward_budget
-        if payload.is_recurring is not None:
-            original.is_recurring = payload.is_recurring
         db.commit()
         db.refresh(original)
         return response_for(original)
@@ -304,7 +295,6 @@ def update_transaction(
         description=payload.description if payload.description is not None else original.description,
         notes=payload.notes if payload.notes is not None else original.notes,
         counts_toward_budget=payload.counts_toward_budget if payload.counts_toward_budget is not None else original.counts_toward_budget,
-        is_recurring=payload.is_recurring if payload.is_recurring is not None else original.is_recurring,
     )
     reverse_transaction(db, context.user.id, original, "update")
     replacement = create_transaction(db, context.user.id, replacement_payload)

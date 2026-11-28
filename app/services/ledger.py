@@ -102,7 +102,6 @@ def create_transaction(
         description=payload.description,
         notes=payload.notes,
         counts_toward_budget=payload.counts_toward_budget,
-        is_recurring=payload.is_recurring,
     )
     db.add(transaction)
     db.flush()

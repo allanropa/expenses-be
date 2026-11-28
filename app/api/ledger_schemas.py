@@ -84,7 +84,6 @@ class TransactionCreate(BaseModel):
     description: str | None = Field(default=None, max_length=2000)
     notes: str | None = Field(default=None, max_length=5000)
     counts_toward_budget: bool = True
-    is_recurring: bool = False
 
     @field_validator("currency")
     @classmethod
@@ -103,7 +102,6 @@ class TransactionUpdate(BaseModel):
     description: str | None = Field(default=None, max_length=2000)
     notes: str | None = Field(default=None, max_length=5000)
     counts_toward_budget: bool | None = None
-    is_recurring: bool | None = None
 
     @field_validator("currency")
     @classmethod
@@ -131,7 +129,6 @@ class TransactionResponse(BaseModel):
     notes: str | None
     status: str
     counts_toward_budget: bool
-    is_recurring: bool = False
     is_payment_component: bool = False
     payment_component_type: str | None = None
     payment_component_id: int | None = None
