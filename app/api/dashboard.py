@@ -34,6 +34,7 @@ def dashboard(
     spending_method: Literal["debit", "credit"] | None = None,
     spending_account_id: int | None = None,
     spending_card_id: int | None = None,
+    spending_counts_toward_budget: bool | None = None,
     context: AuthContext = Depends(get_auth_context),
     db: Session = Depends(get_db),
 ):
@@ -72,6 +73,8 @@ def dashboard(
         category_query = category_query.filter(FinancialTransaction.account_id == spending_account_id, FinancialTransaction.card_id.is_(None))
     if spending_card_id is not None:
         category_query = category_query.filter(FinancialTransaction.card_id == spending_card_id)
+    if spending_counts_toward_budget is not None:
+        category_query = category_query.filter(FinancialTransaction.counts_toward_budget.is_(spending_counts_toward_budget))
     category_rows = category_query.group_by(
         FinancialTransaction.currency,
         FinancialTransaction.category_id,

@@ -133,6 +133,7 @@ def create_purchase(db: Session, user_id: int, payload: PurchaseCreate, idempote
         category_id=category.id,
         description=payload.description,
         counts_toward_budget=payload.counts_toward_budget,
+        is_recurring=payload.is_recurring,
     )
     db.add(transaction)
     for estimate in estimates:

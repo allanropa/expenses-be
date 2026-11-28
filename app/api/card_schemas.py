@@ -92,6 +92,7 @@ class PurchaseCreate(BaseModel):
     installments_count: int = Field(ge=1, le=120)
     description: str = Field(min_length=1, max_length=2000)
     counts_toward_budget: bool = True
+    is_recurring: bool = False
 
     @field_validator("currency")
     @classmethod
