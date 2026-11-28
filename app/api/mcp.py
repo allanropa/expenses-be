@@ -112,7 +112,7 @@ def create_mcp_transaction(arguments: dict, user_id: int, db: Session) -> dict:
             transaction.category_ids != list(dict.fromkeys(payload.category_ids or [payload.category_id])),
             transaction.description != payload.description,
             transaction.notes != payload.notes,
-            transaction.is_recurring != payload.is_recurring,
+            transaction.counts_toward_budget != payload.counts_toward_budget,
         )):
             raise HTTPException(status_code=409, detail="La clave de idempotencia ya corresponde a otro movimiento")
         return response_for(transaction).model_dump(mode="json")

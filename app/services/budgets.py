@@ -31,7 +31,7 @@ def budget_transactions(db: Session, budget: Budget, start: date, end: date, poo
             FinancialTransaction.user_id == budget.user_id,
             FinancialTransaction.transaction_type == TransactionType.EXPENSE,
             FinancialTransaction.status == TransactionStatus.ACTIVE,
-            FinancialTransaction.is_recurring.is_(False),
+            FinancialTransaction.counts_toward_budget.is_(True),
             FinancialTransaction.is_payment_component.is_(False),
             FinancialTransaction.payment_method == budget.spending_type,
             FinancialTransaction.currency == budget.currency,
@@ -42,7 +42,7 @@ def budget_transactions(db: Session, budget: Budget, start: date, end: date, poo
         item.user_id == budget.user_id
         and item.transaction_type == TransactionType.EXPENSE
         and item.status == TransactionStatus.ACTIVE
-        and not item.is_recurring
+        and item.counts_toward_budget
         and not item.is_payment_component
         and item.payment_method == budget.spending_type
         and item.currency == budget.currency

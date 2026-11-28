@@ -67,7 +67,7 @@ class AccountMovementResponse(BaseModel):
     operation_id: int
     operation_type: str
     effective_date: date
-    amount: Decimal = Field(gt=0)
+    amount: Decimal
     currency: str
     description: str | None
 
@@ -83,7 +83,7 @@ class TransactionCreate(BaseModel):
     category_ids: list[int] | None = None
     description: str | None = Field(default=None, max_length=2000)
     notes: str | None = Field(default=None, max_length=5000)
-    is_recurring: bool = False
+    counts_toward_budget: bool = True
 
     @field_validator("currency")
     @classmethod
@@ -101,7 +101,7 @@ class TransactionUpdate(BaseModel):
     category_ids: list[int] | None = None
     description: str | None = Field(default=None, max_length=2000)
     notes: str | None = Field(default=None, max_length=5000)
-    is_recurring: bool | None = None
+    counts_toward_budget: bool | None = None
 
     @field_validator("currency")
     @classmethod
@@ -128,7 +128,7 @@ class TransactionResponse(BaseModel):
     description: str | None
     notes: str | None
     status: str
-    is_recurring: bool
+    counts_toward_budget: bool
     is_payment_component: bool = False
     payment_component_type: str | None = None
     payment_component_id: int | None = None

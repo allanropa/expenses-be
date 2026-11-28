@@ -34,7 +34,6 @@ def dashboard(
     spending_method: Literal["debit", "credit"] | None = None,
     spending_account_id: int | None = None,
     spending_card_id: int | None = None,
-    spending_include_recurring: bool = True,
     context: AuthContext = Depends(get_auth_context),
     db: Session = Depends(get_db),
 ):
@@ -73,8 +72,6 @@ def dashboard(
         category_query = category_query.filter(FinancialTransaction.account_id == spending_account_id, FinancialTransaction.card_id.is_(None))
     if spending_card_id is not None:
         category_query = category_query.filter(FinancialTransaction.card_id == spending_card_id)
-    if not spending_include_recurring:
-        category_query = category_query.filter(FinancialTransaction.is_recurring.is_(False))
     category_rows = category_query.group_by(
         FinancialTransaction.currency,
         FinancialTransaction.category_id,
@@ -197,7 +194,7 @@ def dashboard(
                 "category_id": None,
                 "source": account_names.get(item.source_account_id, f"Cuenta #{item.source_account_id}"),
                 "destination": account_names.get(item.destination_account_id, f"Cuenta #{item.destination_account_id}"),
-                "is_recurring": False,
+                "counts_toward_budget": True,
             })
             continue
         source = account_names.get(item.account_id) if item.account_id is not None else (card_names.get(item.card_id, "") if item.card_id is not None else "")
@@ -216,7 +213,7 @@ def dashboard(
             "category_id": item.category_id,
             "source": source,
             "destination": None,
-            "is_recurring": item.is_recurring,
+            "counts_toward_budget": item.counts_toward_budget,
         })
     return {
         "period": {"start": period_start, "end": period_end},

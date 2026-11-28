@@ -78,6 +78,9 @@ def test_defaults_accounts_transactions_and_reversible_delete(client):
         "2026-01-06",
         "2026-01-05",
     ]
+    movements = client.get(f"/api/accounts/{checking['id']}/movements")
+    assert movements.status_code == 200, movements.text
+    assert [item["amount"] for item in movements.json()] == ["50000", "-12500"]
 
     deleted = client.delete(
         f"/api/transactions/{expense.json()['id']}",

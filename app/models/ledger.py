@@ -90,7 +90,7 @@ class FinancialTransaction(Base):
     category_ids: Mapped[list[int] | None] = mapped_column(JSON, nullable=True)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
-    is_recurring: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, index=True)
+    counts_toward_budget: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, index=True)
     is_payment_component: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, index=True)
     payment_component_type: Mapped[str | None] = mapped_column(String(16), nullable=True)
     payment_component_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
