@@ -13,7 +13,7 @@ from app.db.session import engine
 # Scheduler intentionally disabled: recurring payments are no longer supported.
 # scheduler = BackgroundScheduler()
 
-app = FastAPI(title="Personal Expense Tracker API", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="Personal Expense Tracker API", version="0.1.0")
 
 # Configure CORS with an explicit origin allowlist.
 cors_origins = [
