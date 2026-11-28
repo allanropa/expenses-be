@@ -1,7 +1,7 @@
 """Replace recurring transactions with a budget inclusion flag."""
 from alembic import op
 import sqlalchemy as sa
-revision = "0016_remove_recurring_add_budget_flag"
+revision = "0016_budget_flag"
 down_revision = "0015_recurring_cards"
 branch_labels = None
 depends_on = None
