@@ -8,7 +8,6 @@ from app.core.config import settings
 def mcp_config(monkeypatch):
     monkeypatch.setattr(settings, "mcp_api_token", "test-secret")
     monkeypatch.setattr(settings, "mcp_user_email", "one@example.com")
-    monkeypatch.setattr("app.services.recurring.process_due_recurring_payments", lambda: None)
 
 
 def rpc(client, method, params=None):

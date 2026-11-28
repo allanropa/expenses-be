@@ -63,7 +63,7 @@ def budget_transactions(db: Session, budget: Budget, start: date, end: date, poo
     return sorted(transactions, key=lambda item: (item.transaction_date, item.id))
 
 
-def _is_recurring(budget: Budget) -> bool:
+def _has_recurring_period(budget: Budget) -> bool:
     return budget.period_type != BudgetPeriod.CUSTOM
 
 

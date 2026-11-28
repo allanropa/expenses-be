@@ -143,14 +143,14 @@ def test_non_financial_transaction_fields_can_be_updated_without_available_balan
             "category_id": category["id"],
             "category_ids": [category["id"]],
             "description": "Descripción actualizada",
-            "is_recurring": True,
+            "counts_toward_budget": False,
         },
     )
 
     assert updated.status_code == 200, updated.text
     assert updated.json()["id"] == expense.json()["id"]
     assert updated.json()["description"] == "Descripción actualizada"
-    assert updated.json()["is_recurring"] is True
+    assert updated.json()["counts_toward_budget"] is False
     assert client.get("/api/accounts").json()[0]["current_balance"] == "0"
 
 
