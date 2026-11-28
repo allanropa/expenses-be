@@ -41,6 +41,7 @@ class MCPCardTransactionCreate(BaseModel):
     category_id: int
     description: str = Field(min_length=1, max_length=2000)
     installments_count: int = Field(default=1, ge=1, le=120)
+    counts_toward_budget: bool = True
     idempotency_key: str = Field(min_length=1, max_length=120, pattern=r"\S")
 
 
@@ -137,7 +138,7 @@ def create_mcp_card_transaction(arguments: dict, user_id: int, db: Session) -> d
         "card_id": payload.card_id, "category_id": payload.category_id,
         "amount": payload.amount, "currency": payload.currency,
         "purchase_date": payload.transaction_date, "installments_count": payload.installments_count,
-        "description": payload.description,
+        "description": payload.description, "counts_toward_budget": payload.counts_toward_budget,
     })
     key = "mcp:" + payload.idempotency_key
     operation = db.query(FinancialOperation).filter_by(user_id=user_id, idempotency_key=key).one_or_none()
