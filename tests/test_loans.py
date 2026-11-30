@@ -61,6 +61,36 @@ def test_received_loan_can_skip_income_and_accept_extra_principal_payment(client
     assert "capital" in payment_txs[0]["description"]
 
 
+def test_loan_payment_with_extra_charge(client):
+    csrf = register(client)
+    headers = {"X-CSRF-Token": csrf}
+    account = client.post(
+        "/api/accounts",
+        headers=headers,
+        json={"name": "Cuenta", "account_type": "checking", "currency": "COP",
+              "opening_balance": "2000000", "opening_balance_date": "2026-01-01"},
+    ).json()
+    category = client.get("/api/categories").json()[0]
+    loan = client.post(
+        "/api/loans",
+        headers=headers,
+        json={"name": "Préstamo", "principal_amount": "1000000", "currency": "COP",
+              "annual_effective_rate": "0.12", "term_months": 12, "start_date": "2026-01-01",
+              "first_payment_date": "2026-02-01", "source_account_id": account["id"]},
+    )
+    assert loan.status_code == 201, loan.text
+    payment = client.post(
+        f"/api/loans/{loan.json()['id']}/payments",
+        headers=headers,
+        json={"source_account_id": account["id"], "payment_date": "2026-02-01",
+              "extra_charges": [{"amount": "1000", "category_id": category["id"], "description": "Insurance"}]},
+    )
+    assert payment.status_code == 201, payment.text
+    transactions = client.get("/api/transactions").json()
+    assert any(t["payment_component_type"] == "loan_extra_charge" and t["description"] == "Insurance"
+               for t in transactions)
+
+
 def test_schedule_fields_are_immutable_and_closing_removes_unpaid_installments(client):
     csrf = register(client)
     loan = client.post(

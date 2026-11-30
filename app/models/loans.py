@@ -16,16 +16,16 @@ class Loan(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     source_account_id: Mapped[int | None] = mapped_column(ForeignKey("accounts.id", ondelete="RESTRICT"), nullable=True)
     interest_category_id: Mapped[int] = mapped_column(ForeignKey("categories.id", ondelete="RESTRICT"), nullable=False)
-    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    name: Mapped[str] = mapped_column(String(125), nullable=False)
     principal_amount: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)
-    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    currency: Mapped[str] = mapped_column(String(125), nullable=False)
     annual_effective_rate: Mapped[Decimal] = mapped_column(Numeric(12, 8), nullable=False)
     monthly_rate: Mapped[Decimal] = mapped_column(Numeric(12, 10), nullable=False)
     term_months: Mapped[int] = mapped_column(Integer, nullable=False)
     start_date: Mapped[date] = mapped_column(Date, nullable=False)
     first_payment_date: Mapped[date] = mapped_column(Date, nullable=False)
     record_as_income: Mapped[bool] = mapped_column(nullable=False)
-    status: Mapped[str] = mapped_column(String(16), nullable=False, default="active")
+    status: Mapped[str] = mapped_column(String(125), nullable=False, default="active")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
 
 
@@ -39,7 +39,7 @@ class LoanInstallment(Base):
     principal_amount: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)
     interest_amount: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)
     total_amount: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)
-    status: Mapped[str] = mapped_column(String(16), nullable=False, default="pending")
+    status: Mapped[str] = mapped_column(String(125), nullable=False, default="pending")
 
 
 class LoanMovement(Base):
@@ -49,8 +49,8 @@ class LoanMovement(Base):
     operation_id: Mapped[int] = mapped_column(ForeignKey("financial_operations.id", ondelete="CASCADE"), nullable=False, index=True)
     loan_id: Mapped[int] = mapped_column(ForeignKey("loans.id", ondelete="RESTRICT"), nullable=False, index=True)
     amount: Mapped[Decimal] = mapped_column(Numeric(20, 4), nullable=False)
-    currency: Mapped[str] = mapped_column(String(3), nullable=False)
-    movement_type: Mapped[str] = mapped_column(String(24), nullable=False)
+    currency: Mapped[str] = mapped_column(String(125), nullable=False)
+    movement_type: Mapped[str] = mapped_column(String(125), nullable=False)
 
 
 class LoanPayment(Base):
