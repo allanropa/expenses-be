@@ -35,7 +35,7 @@ from app.models.cards import (
     Installment,
     InterestRateConfiguration,
 )
-from app.models.ledger import FinancialOperation
+from app.models.ledger import FinancialOperation, FinancialTransaction
 from app.services.cards import adjust_card_debt, create_card, create_charge, create_payment, create_purchase, get_owned_card, supported_currency
 from app.domain.enums import TransactionStatus
 from app.api.pagination import Pagination
@@ -146,11 +146,16 @@ def payment_response(db: Session, payment: CardPayment) -> PaymentResponse:
         extra_charges=[
             {
                 "amount": charge.amount,
-                "category_id": charge.category_id,
+                "category_id": transaction.category_id,
                 "description": charge.description or "Gasto adicional",
                 "charge_type": charge.charge_type,
             }
-            for charge in db.query(CardCharge).filter(CardCharge.payment_id == payment.id).all()
+            for charge, transaction in (
+                db.query(CardCharge, FinancialTransaction)
+                .join(FinancialTransaction, FinancialTransaction.operation_id == CardCharge.operation_id)
+                .filter(CardCharge.payment_id == payment.id)
+                .all()
+            )
         ],
     )
 

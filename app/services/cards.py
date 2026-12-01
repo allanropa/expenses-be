@@ -189,7 +189,7 @@ def create_payment(db: Session, user_id: int, payload: PaymentCreate, idempotenc
     if principal_amount < 0:
         raise HTTPException(status_code=422, detail="El total pagado no cubre gastos e intereses")
     debt = card_debt(db, card.id, obligation_currency)
-    if total_paid > debt:
+    if principal_amount > debt:
         raise HTTPException(status_code=422, detail="El pago supera la deuda pendiente en esa moneda")
 
     source_account = get_owned_account(db, user_id, payload.source_account_id) if payload.source_account_id else None
@@ -207,7 +207,7 @@ def create_payment(db: Session, user_id: int, payload: PaymentCreate, idempotenc
         else:
             if payload.source_amount is None or payload.exchange_rate is None or payload.exchange_rate <= 0:
                 raise HTTPException(status_code=422, detail="Un pago multidivisa requiere monto de origen y tasa")
-            expected_source = normalize_amount(obligation_amount * payload.exchange_rate, source_currency)
+            expected_source = normalize_amount(total_paid * payload.exchange_rate, source_currency)
             if source_amount != expected_source:
                 raise HTTPException(status_code=422, detail="El monto de origen no coincide con la tasa registrada")
             exchange_rate = payload.exchange_rate
@@ -219,7 +219,7 @@ def create_payment(db: Session, user_id: int, payload: PaymentCreate, idempotenc
         raise HTTPException(status_code=422, detail="Los datos de origen requieren una cuenta")
 
     operation = create_operation(db, user_id, "card_payment", payload.payment_date, idempotency_key)
-    db.add(CardMovement(operation_id=operation.id, card_id=card.id, amount=-total_paid, currency=obligation_currency))
+    db.add(CardMovement(operation_id=operation.id, card_id=card.id, amount=-principal_amount, currency=obligation_currency))
     payment = CardPayment(
         operation_id=operation.id,
         user_id=user_id,
@@ -238,7 +238,7 @@ def create_payment(db: Session, user_id: int, payload: PaymentCreate, idempotenc
     )
     db.add(payment)
     db.flush()
-    remaining = total_paid
+    remaining = principal_amount
     for charge, outstanding in outstanding_charges(db, card.id, obligation_currency):
         if remaining <= 0:
             break
@@ -288,7 +288,7 @@ def create_payment(db: Session, user_id: int, payload: PaymentCreate, idempotenc
             else:
                 assert exchange_rate is not None
                 deduction = normalize_amount(ec_amount * exchange_rate, source_currency)
-            db.add(CardCharge(
+            extra_charge = CardCharge(
                 user_id=user_id,
                 card_id=card.id,
                 payment_id=payment.id,
@@ -299,7 +299,10 @@ def create_payment(db: Session, user_id: int, payload: PaymentCreate, idempotenc
                 charge_date=payload.payment_date,
                 is_estimated=False,
                 description=charge.description,
-            ))
+            )
+            db.add(extra_charge)
+            db.flush()
+            db.add(CardPaymentAllocation(payment_id=payment.id, charge_id=extra_charge.id, amount=ec_amount))
             db.add(FinancialTransaction(
                 operation_id=charge_operation.id,
                 user_id=user_id,
