@@ -231,6 +231,21 @@ def update_transaction(
     ).one_or_none()
     if original is None:
         raise HTTPException(status_code=404, detail="Transacción no encontrada")
+    if "transaction_date" in payload.model_fields_set:
+        if payload.transaction_date is None:
+            raise HTTPException(status_code=422, detail="La fecha es obligatoria")
+        if original.credit_purchase_id is not None:
+            raise HTTPException(status_code=422, detail="No se puede cambiar la fecha de una compra de tarjeta")
+        if payload.model_fields_set == {"transaction_date"}:
+            operation = db.query(FinancialOperation).filter(
+                FinancialOperation.id == original.operation_id,
+                FinancialOperation.user_id == context.user.id,
+            ).one()
+            original.transaction_date = payload.transaction_date
+            operation.effective_date = payload.transaction_date
+            db.commit()
+            db.refresh(original)
+            return response_for(original)
     if original.card_id is not None or original.credit_purchase_id is not None:
         allowed = {"category_id", "category_ids", "description", "counts_toward_budget"}
         if not payload.model_fields_set <= allowed:

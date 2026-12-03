@@ -59,6 +59,23 @@ def test_received_loan_can_skip_income_and_accept_extra_principal_payment(client
     assert len(payment_txs) == 1
     assert Decimal(payment_txs[0]["amount"]) > 0
     assert "capital" in payment_txs[0]["description"]
+    balance = client.get(f"/api/accounts/{account['id']}").json()["current_balance"]
+    changed = client.patch(
+        f"/api/transactions/{payment_txs[0]['id']}",
+        headers={"X-CSRF-Token": csrf},
+        json={"transaction_date": "2026-03-03"},
+    )
+    assert changed.status_code == 200, changed.text
+    assert changed.json()["transaction_date"] == "2026-03-03"
+    assert client.get(f"/api/accounts/{account['id']}").json()["current_balance"] == balance
+    movements = client.get(f"/api/accounts/{account['id']}/movements").json()
+    assert any(item["effective_date"] == "2026-03-03" for item in movements)
+    assert client.get(f"/api/loans/{loan.json()['id']}/payments").json()[0]["date"] == "2026-02-01"
+    assert client.patch(
+        f"/api/transactions/{payment_txs[0]['id']}",
+        headers={"X-CSRF-Token": csrf},
+        json={"transaction_date": None},
+    ).status_code == 422
 
 
 def test_loan_payment_with_extra_charge(client):

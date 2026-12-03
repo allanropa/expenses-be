@@ -21,6 +21,12 @@ uvicorn app.main:app --reload
 - API: `http://localhost:8000`
 - OpenAPI: `http://localhost:8000/docs`
 
+Para corregir únicamente la fecha de un movimiento existente, usa
+`PATCH /api/transactions/{id}` con `{"transaction_date": "2026-03-03"}`.
+Se actualiza también la fecha efectiva de su operación, sin cambiar importes,
+el pago original ni otros movimientos asociados. Las compras de tarjeta no
+admiten esta corrección porque su fecha determina cuotas y fechas de corte.
+
 Con `DATABASE_URL=sqlite:///./expenses.db` no se necesita PostgreSQL.
 
 ## MCP
